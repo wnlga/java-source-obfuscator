@@ -1,0 +1,9 @@
+target/
+.maven-cache/
+.vscode/
+*.log
+examples/demo/result/
+examples/demo/classes-*/
+
+
+.m2/
