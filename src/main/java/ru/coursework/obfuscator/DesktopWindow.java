@@ -8,6 +8,8 @@ import java.util.concurrent.ExecutionException;
 final class DesktopWindow extends JFrame {
     private final JTextField input = new JTextField(32);
     private final JTextField output = new JTextField(32);
+    private final JButton diagnostics = new JButton("Открыть предупреждения");
+    private Path warningFile;
     private final JButton start = new JButton("Обработать");
     private final JTextArea status = new JTextArea(4, 45);
 
@@ -51,6 +53,12 @@ final class DesktopWindow extends JFrame {
         start.setBorder(BorderFactory.createEmptyBorder(12, 20, 12, 20));
         JPanel action = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         action.setOpaque(false);
+        diagnostics.setVisible(false);
+        diagnostics.addActionListener(e -> {
+            try { Desktop.getDesktop().open(warningFile.toFile()); }
+            catch (Exception error) { status.setText("Откройте файл: " + warningFile); }
+        });
+        action.add(diagnostics);
         action.add(start);
         footer.add(action, BorderLayout.SOUTH);
         add(footer, BorderLayout.SOUTH);
@@ -71,12 +79,12 @@ final class DesktopWindow extends JFrame {
         field.setFont(new Font("Segoe UI", Font.PLAIN, 15));
         field.setMargin(new Insets(6, 8, 6, 8));
         panel.add(new JLabel(destination ? "Выберите родительский каталог. Новое имя можно изменить."
-                : "Укажите корень исходников со всеми пакетами."), BorderLayout.SOUTH);
+                : "Выберите файл .java или корневую папку исходников."), BorderLayout.SOUTH);
         panel.add(field);
         panel.add(browse, BorderLayout.EAST);
         browse.addActionListener(e -> {
             JFileChooser chooser = new JFileChooser();
-            chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+            chooser.setFileSelectionMode(destination ? JFileChooser.DIRECTORIES_ONLY : JFileChooser.FILES_AND_DIRECTORIES);
             chooser.setDialogTitle(destination ? "Выберите родительскую папку для результата" : label);
             if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
                 Path chosen = chooser.getSelectedFile().toPath();
@@ -92,6 +100,7 @@ final class DesktopWindow extends JFrame {
             status.setText("Укажите обе папки.");
             return;
         }
+        diagnostics.setVisible(false);
         String source = input.getText().strip();
         String target = output.getText().strip();
         start.setEnabled(false);
@@ -104,6 +113,12 @@ final class DesktopWindow extends JFrame {
                 start.setEnabled(true);
                 try {
                     var result = get();
+                    if (!result.warnings().isEmpty()) {
+                        warningFile = result.mappingFile().resolveSibling("warnings.txt");
+                        status.setText("Требуется проверка: " + warningFile);
+                        diagnostics.setVisible(true);
+                        return;
+                    }
                     status.setText("Готово. " + result.obfuscatedDirectory()
                             + "\nПредупреждений: " + result.warnings().size());
                 } catch (ExecutionException ex) {

@@ -8,13 +8,20 @@ dependencies {
 }
 application { mainClass = 'ru.coursework.obfuscator.Main' }
 tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-Xlint:unchecked']
     options.encoding = 'UTF-8'
     options.release = 16
 }
-test { useJUnitPlatform() }
+test { dependsOn jar; useJUnitPlatform() }
 jar {
     manifest { attributes 'Main-Class': application.mainClass.get() }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from { configurations.runtimeClasspath.collect { zipTree(it) } }
+    configurations.runtimeClasspath.each { dependency ->
+        from(zipTree(dependency)) {
+            include 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'LICENSE*', 'NOTICE*'
+            into "META-INF/licenses/${dependency.name}"
+        }
+    }
     exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
 }
