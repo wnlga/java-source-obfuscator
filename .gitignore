@@ -7,3 +7,6 @@ examples/demo/classes-*/
 
 
 .m2/
+.gradle/
+.gradle-home/
+build/

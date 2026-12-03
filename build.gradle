@@ -1,0 +1,20 @@
+plugins { id 'application' }
+repositories { mavenCentral() }
+dependencies {
+    implementation 'com.github.javaparser:javaparser-symbol-solver-core:3.26.3'
+    implementation 'info.picocli:picocli:4.7.6'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.3'
+}
+application { mainClass = 'ru.coursework.obfuscator.Main' }
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 16
+}
+test { useJUnitPlatform() }
+jar {
+    manifest { attributes 'Main-Class': application.mainClass.get() }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from { configurations.runtimeClasspath.collect { zipTree(it) } }
+    exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
+}

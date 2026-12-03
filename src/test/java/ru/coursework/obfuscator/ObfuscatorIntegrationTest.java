@@ -15,6 +15,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ObfuscatorIntegrationTest {
     @TempDir Path temp;
+    @Test
+    void existingDestinationSurvives() throws Exception {
+        Path input = temp.resolve("src");
+        write(input.resolve("Demo.java"), "class Demo {}");
+        Path target = temp.resolve("output");
+        write(target.resolve("keep.txt"), "keep");
+        assertThrows(ObfuscationException.class, () -> new Obfuscator().obfuscate(input, target));
+        assertEquals("keep", Files.readString(target.resolve("keep.txt")));
+    }
 
     @Test
     void multiFileProgramCompilesAndKeepsBehavior() throws Exception {

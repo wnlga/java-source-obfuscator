@@ -15,7 +15,7 @@ public final class Main implements Callable<Integer> {
     private Path input;
 
     @Option(names = {"-o", "--output"}, required = true, paramLabel = "КАТАЛОГ",
-            description = "Новый каталог результата (будет пересоздан)")
+            description = "Новый каталог результата (должен отсутствовать)")
     private Path output;
 
     @Override
@@ -38,6 +38,10 @@ public final class Main implements Callable<Integer> {
     }
 
     public static void main(String[] args) {
+        if (args.length == 0) {
+            javax.swing.SwingUtilities.invokeLater(() -> new DesktopWindow().setVisible(true));
+            return;
+        }
         int exit = new CommandLine(new Main()).execute(args);
         System.exit(exit);
     }

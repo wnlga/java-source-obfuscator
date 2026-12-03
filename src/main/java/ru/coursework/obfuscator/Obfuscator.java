@@ -78,7 +78,7 @@ public final class Obfuscator {
         Path originals = target.resolve("original");
         Path obfuscated = target.resolve("obfuscated");
         try {
-            if (Files.exists(target)) deleteTree(target);
+            Files.createDirectory(target);
             Files.createDirectories(originals);
             Files.createDirectories(obfuscated);
             for (Path file : javaFiles) {
@@ -97,6 +97,7 @@ public final class Obfuscator {
 
     private void validate(Path root, Path output) throws ObfuscationException {
         if (!Files.isDirectory(root)) throw new ObfuscationException("Входной путь не является каталогом: " + root);
+        if (Files.exists(output, java.nio.file.LinkOption.NOFOLLOW_LINKS)) throw new ObfuscationException("Путь результата уже существует: " + output);
         if (output.startsWith(root)) throw new ObfuscationException("Выходной каталог не должен находиться внутри входного");
         if (root.startsWith(output)) throw new ObfuscationException("Входной каталог не должен находиться внутри выходного");
     }
@@ -359,12 +360,5 @@ public final class Obfuscator {
         Files.copy(source, destination, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
     }
 
-    private void deleteTree(Path root) throws IOException {
-        try (var paths = Files.walk(root)) {
-            for (Path path : paths.sorted(Comparator.reverseOrder()).collect(Collectors.toList())) Files.delete(path);
-        }
-    }
-
     private record Rename(String kind, String original, String fresh, String qualified) { }
 }
-
