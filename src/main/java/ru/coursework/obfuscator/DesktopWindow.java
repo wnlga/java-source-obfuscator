@@ -1,134 +1,135 @@
 package ru.coursework.obfuscator;
 
-import javax.swing.*;
-import java.awt.*;
+import javafx.application.Application;
+import javafx.concurrent.Task;
+import javafx.geometry.Insets;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.stage.*;
+
 import java.nio.file.Path;
-import java.util.concurrent.ExecutionException;
 
-final class DesktopWindow extends JFrame {
-    private final JTextField input = new JTextField(32);
-    private final JTextField output = new JTextField(32);
-    private final JButton diagnostics = new JButton("Открыть предупреждения");
-    private Path warningFile;
-    private final JButton start = new JButton("Обработать");
-    private final JTextArea status = new JTextArea(4, 45);
+/** Форма запуска анализа. */
+public final class DesktopWindow extends Application {
+    private final TextField input = new TextField();
+    private final TextField output = new TextField();
+    private final Button run = new Button("Обработать");
+    private final Label status = new Label("Выберите исходники и укажите новую папку.");
+    private final VBox form = new VBox(10);
 
-    DesktopWindow() {
-        super("Обфускатор Java");
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
-        Color ink = new Color(28, 48, 62);
-        JPanel header = new JPanel(new BorderLayout(0, 5));
-        header.setBackground(ink);
-        header.setBorder(BorderFactory.createEmptyBorder(18, 24, 18, 24));
-        JLabel title = new JLabel("Обфускатор Java");
-        title.setFont(new Font("Segoe UI", Font.BOLD, 25));
-        title.setForeground(Color.WHITE);
-        header.add(title);
-        JLabel subtitle = new JLabel("Переименование классов, методов и переменных проекта");
-        subtitle.setForeground(new Color(201, 224, 225));
-        header.add(subtitle, BorderLayout.SOUTH);
-        add(header, BorderLayout.NORTH);
-
-        JPanel form = new JPanel(new GridLayout(2, 1, 0, 16));
-        form.setBackground(Color.WHITE);
-        form.setBorder(BorderFactory.createEmptyBorder(18, 24, 18, 24));
-        form.add(row("Исходный код", input, false));
-        form.add(row("Папка результата", output, true));
-        add(form, BorderLayout.CENTER);
-
-        JPanel footer = new JPanel(new BorderLayout(14, 8));
-        footer.setBorder(BorderFactory.createEmptyBorder(12, 24, 14, 24));
-        footer.setBackground(new Color(237, 244, 244));
-        status.setEditable(false);
-        status.setOpaque(false);
-        status.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        status.setLineWrap(true);
-        status.setWrapStyleWord(true);
-        status.setText("Выберите папку с файлами .java и место для результата.");
-        footer.add(status);
-        start.setFont(new Font("Segoe UI", Font.BOLD, 15));
-        start.setForeground(Color.WHITE);
-        start.setBackground(new Color(0, 100, 95));
-        start.setOpaque(true);
-        start.setBorder(BorderFactory.createEmptyBorder(12, 20, 12, 20));
-        JPanel action = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        action.setOpaque(false);
-        diagnostics.setVisible(false);
-        diagnostics.addActionListener(e -> {
-            try { Desktop.getDesktop().open(warningFile.toFile()); }
-            catch (Exception error) { status.setText("Откройте файл: " + warningFile); }
-        });
-        action.add(diagnostics);
-        action.add(start);
-        footer.add(action, BorderLayout.SOUTH);
-        add(footer, BorderLayout.SOUTH);
-        start.addActionListener(e -> runJob());
-        pack();
-        setMinimumSize(getSize());
-        setLocationRelativeTo(null);
+    /** Показывает окно выбора исходников.
+     * @param stage главное окно
+     */
+    @Override
+    public void start(Stage stage) {
+        Label title = new Label("Обфускатор Java");
+        title.setStyle("-fx-text-fill:white;-fx-font-size:26;-fx-font-weight:bold;");
+        StackPane header = new StackPane(title);
+        header.setStyle("-fx-background-color:#15334a;-fx-padding:20;-fx-alignment:center-left;");
+        setupForm(stage);
+        status.setWrapText(true);
+        status.setMinHeight(84);
+        status.setMaxWidth(Double.MAX_VALUE);
+        status.setPadding(new Insets(14, 24, 14, 24));
+        VBox root = new VBox(header, form, status);
+        root.setStyle("-fx-font:16px 'Segoe UI';-fx-background-color:#edf4f6;");
+        stage.setScene(new Scene(root, 740, 410));
+        stage.setTitle(title.getText());
+        stage.setMinWidth(650);
+        stage.setMinHeight(460);
+        stage.show();
     }
 
-    private JPanel row(String label, JTextField field, boolean destination) {
-        JPanel panel = new JPanel(new BorderLayout(8, 0));
-        JButton browse = new JButton("Обзор…");
-        panel.setOpaque(false);
-        JLabel caption = new JLabel(label);
-        caption.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        caption.setLabelFor(field);
-        panel.add(caption, BorderLayout.NORTH);
-        field.setFont(new Font("Segoe UI", Font.PLAIN, 15));
-        field.setMargin(new Insets(6, 8, 6, 8));
-        panel.add(new JLabel(destination ? "Выберите родительский каталог. Новое имя можно изменить."
-                : "Выберите файл .java или корневую папку исходников."), BorderLayout.SOUTH);
-        panel.add(field);
-        panel.add(browse, BorderLayout.EAST);
-        browse.addActionListener(e -> {
-            JFileChooser chooser = new JFileChooser();
-            chooser.setFileSelectionMode(destination ? JFileChooser.DIRECTORIES_ONLY : JFileChooser.FILES_AND_DIRECTORIES);
-            chooser.setDialogTitle(destination ? "Выберите родительскую папку для результата" : label);
-            if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
-                Path chosen = chooser.getSelectedFile().toPath();
-                field.setText((destination ? chosen.resolve("obfuscated-result") : chosen).toString());
-            }
-        });
-        return panel;
+    /** Связывает поля с кнопками запуска и выбора файла.
+     * @param stage главное окно
+     */
+    private void setupForm(Stage stage) {
+        Button file = new Button("Файл…");
+        file.setOnAction(e -> chooseFile(stage));
+        input.setPromptText("Файл .java или корень исходников");
+        output.setPromptText("Новый каталог вне исходников");
+        run.setStyle("-fx-background-color:#006c67;-fx-text-fill:white;-fx-font-weight:bold;-fx-padding:9 24;");
+        run.setOnAction(e -> process());
+        form.setStyle("-fx-background-color:white;-fx-padding:20 24;");
+        form.getChildren().addAll(new Label("Исходный код"), row(stage, input, file),
+                new Label("Папка результата"), row(stage, output), run);
     }
 
-    private void runJob() {
-        status.setForeground(new Color(28, 48, 62));
-        if (input.getText().isBlank() || output.getText().isBlank()) {
-            status.setText("Укажите обе папки.");
-            return;
-        }
-        diagnostics.setVisible(false);
+    /** Размещает поле и кнопки выбора пути.
+     * @param stage главное окно
+     * @param field поле выбора пути
+     * @param extra дополнительные кнопки
+     * @return строка формы
+     */
+    private HBox row(Stage stage, TextField field, Button... extra) {
+        Button browse = new Button("Обзор…");
+        browse.setOnAction(e -> {
+            var directory = new DirectoryChooser().showDialog(stage);
+            if (directory == null) return;
+            Path path = directory.toPath();
+            field.setText((field == output ? path.resolve("obfuscated-result") : path).toString());
+        });
+        HBox.setHgrow(field, Priority.ALWAYS);
+        HBox line = new HBox(8, field, browse);
+        line.getChildren().addAll(extra);
+        return line;
+    }
+
+    /** Переносит путь выбранного Java-файла в форму.
+     * @param stage главное окно
+     */
+    private void chooseFile(Stage stage) {
+        FileChooser dialog = new FileChooser();
+        dialog.getExtensionFilters().add(new FileChooser.ExtensionFilter("Java", "*.java"));
+        var file = dialog.showOpenDialog(stage);
+        if (file != null) input.setText(file.toString());
+    }
+
+    /** Проверяет ввод и запускает фоновое задание. */
+    private void process() {
         String source = input.getText().strip();
         String target = output.getText().strip();
-        start.setEnabled(false);
-        status.setText("Обработка…");
-        new SwingWorker<ObfuscationResult, Void>() {
-            protected ObfuscationResult doInBackground() throws Exception {
+        if (source.isEmpty() || target.isEmpty()) {
+            show("Заполните оба поля.", "#ab3024");
+            return;
+        }
+        Task<ObfuscationResult> task = new Task<>() {
+            /** Выполняет анализ вне потока интерфейса. */
+            @Override
+    /** Обрабатывает параметры командной строки и запускает преобразование.
+     * @return код завершения от 0 до 3
+     * @throws ObfuscationException если обработку нельзя завершить
+     */
+            protected ObfuscationResult call() throws ObfuscationException {
                 return new Obfuscator().obfuscate(Path.of(source), Path.of(target));
             }
-            protected void done() {
-                start.setEnabled(true);
-                try {
-                    var result = get();
-                    if (!result.warnings().isEmpty()) {
-                        warningFile = result.mappingFile().resolveSibling("warnings.txt");
-                        status.setText("Требуется проверка: " + warningFile);
-                        diagnostics.setVisible(true);
-                        return;
-                    }
-                    status.setText("Готово. " + result.obfuscatedDirectory()
-                            + "\nПредупреждений: " + result.warnings().size());
-                } catch (ExecutionException ex) {
-                    status.setForeground(new Color(146, 44, 32));
-                    status.setText("Ошибка: " + ex.getCause().getMessage());
-                } catch (InterruptedException ex) {
-                    Thread.currentThread().interrupt();
-                    status.setText("Обработка прервана.");
-                }
-            }
-        }.execute();
+        };
+        task.setOnSucceeded(e -> finish(task.getValue()));
+        task.setOnFailed(e -> show("Ошибка: " + task.getException().getMessage()
+                .replace(Path.of("").toAbsolutePath() + java.io.File.separator, ""), "#ab3024"));
+        status.setText("Обработка…");
+        form.setDisable(true);
+        new Thread(task, "analysis").start();
+    }
+
+    /** Отображает число предупреждений и состав результата.
+     * @param result итог анализа
+     */
+    private void finish(ObfuscationResult result) {
+        int count = result.warnings().size();
+        show((count == 0 ? "Готово." : "Требуется проверка. См. warnings.txt.")
+                + " Предупреждений: " + count + "\nСохранены original, obfuscated и mapping.csv.",
+                count == 0 ? "#00645d" : "#915008");
+    }
+
+    /** Возвращает управление форме и показывает сообщение.
+     * @param message текст сообщения
+     * @param color цвет текста
+     */
+    private void show(String message, String color) {
+        form.setDisable(false);
+        status.setStyle("-fx-text-fill:" + color);
+        status.setText(message);
     }
 }

@@ -203,5 +203,13 @@ class ObfuscatorIntegrationTest {
         Files.createDirectories(path.getParent());
         Files.writeString(path, text, StandardCharsets.UTF_8);
     }
-}
 
+    @Test
+    void reflectiveClassNameIsPreserved() throws Exception {
+        Path input = temp.resolve("App.java");
+        write(input, "public class App { String label() { return App.class.getSimpleName(); } }");
+        var result = new Obfuscator().obfuscate(input, temp.resolve("out"));
+        assertTrue(Files.exists(result.obfuscatedDirectory().resolve("App.java")));
+        assertTrue(Files.readString(temp.resolve("out/warnings.txt")).contains("getSimpleName"));
+    }
+}

@@ -1,0 +1,13 @@
+<Configuration status="ERROR">
+  <Appenders>
+    <Console name="Console" target="SYSTEM_ERR">
+      <PatternLayout pattern="%level %msg%n" charset="UTF-8"/>
+    </Console>
+    <RollingFile name="History" fileName="logs/obfuscator.log" filePattern="logs/obfuscator-%i.log.gz">
+      <PatternLayout pattern="%d %level %msg%n" charset="UTF-8"/>
+      <Policies><SizeBasedTriggeringPolicy size="2 MB"/></Policies>
+      <DefaultRolloverStrategy max="3"/>
+    </RollingFile>
+  </Appenders>
+  <Loggers><Root level="info"><AppenderRef ref="Console"/><AppenderRef ref="History"/></Root></Loggers>
+</Configuration>

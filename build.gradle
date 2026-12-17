@@ -1,6 +1,9 @@
+import java.nio.file.Files
+
 plugins { id 'application' }
 repositories { mavenCentral() }
 dependencies {
+    implementation fileTree(dir: 'vendor', include: '*.jar')
     implementation 'com.github.javaparser:javaparser-symbol-solver-core:3.26.3'
     implementation 'info.picocli:picocli:4.7.6'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.3'
@@ -25,3 +28,24 @@ jar {
     }
     exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
 }
+
+javadoc {
+    dependsOn jar
+    actions.clear()
+    doLast {
+        def folder = Files.createTempDirectory('obfuscator-docs').toFile()
+        try {
+        project.exec {
+            executable = new File(System.getProperty('java.home'), 'bin/javadoc.exe')
+            args '-private', '-notimestamp', '-encoding', 'UTF-8', '-charset', 'UTF-8',
+                 '-docencoding', 'UTF-8', '-Xdoclint:all,-missing', '-d', folder,
+                 '-classpath', 'build/libs/java-source-obfuscator.jar',
+                 '-sourcepath', 'src/main/java', 'ru.coursework.obfuscator'
+        }
+        project.sync { from folder; into 'build/docs/javadoc' }
+        } finally {
+            project.delete folder
+        }
+    }
+}
+build.dependsOn javadoc

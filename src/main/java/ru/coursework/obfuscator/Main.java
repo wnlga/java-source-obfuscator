@@ -7,6 +7,7 @@ import picocli.CommandLine.Option;
 import java.nio.file.Path;
 import java.util.concurrent.Callable;
 
+/** Точка входа CLI и JavaFX. */
 @Command(name = "java-obfuscator", mixinStandardHelpOptions = true, version = "1.0.0",
         description = "Семантически переименовывает пользовательские символы в Java 16 проекте.")
 public final class Main implements Callable<Integer> {
@@ -21,6 +22,9 @@ public final class Main implements Callable<Integer> {
             description = "Новый каталог результата (должен отсутствовать)")
     private Path output;
 
+    /** Обрабатывает параметры командной строки и запускает преобразование.
+     * @return код завершения от 0 до 3
+     */
     @Override
     public Integer call() {
         try {
@@ -42,10 +46,13 @@ public final class Main implements Callable<Integer> {
         }
     }
 
+    /** Выбирает режим по наличию аргументов.
+     * @param args аргументы командной строки
+     */
     public static void main(String[] args) {
         if (args.length == 0) {
             if (java.awt.GraphicsEnvironment.isHeadless()) { new CommandLine(new Main()).usage(System.err); System.exit(3); }
-            javax.swing.SwingUtilities.invokeLater(() -> new DesktopWindow().setVisible(true));
+            javafx.application.Application.launch(DesktopWindow.class, args);
             return;
         }
         int exit = new CommandLine(new Main()).setParameterExceptionHandler((ex, argv) -> { System.err.println(ex.getMessage()); return 3; }).execute(args);

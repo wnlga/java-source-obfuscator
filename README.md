@@ -56,7 +56,7 @@ java -jar build\libs\java-source-obfuscator.jar `
 - `original` — неизменная резервная копия входных `.java`-файлов;
 - `obfuscated` — преобразованные и переименованные файлы;
 - `mapping.csv` — таблица соответствия исходных и новых имён;
-- `warnings.txt` — символы, которые анализатор не смог разрешить (файл создаётся только при наличии предупреждений).
+- `warnings.txt` — замечания о рефлексии и неразрешённых символах (файл создаётся только при наличии предупреждений).
 
 Коды CLI: 0 — javac собрал результат, предупреждения отсутствуют; 1 — ошибка анализа, сборки или записи; 2 — результат собран, проверьте warnings.txt; 3 — ошибка аргументов или запуск без графического экрана. Сборка не доказывает эквивалентность поведения.
 
@@ -113,3 +113,15 @@ gradle/wrapper/                             воспроизводимая сб�
 ```
 
 Для сборки на Windows переменная JAVA_HOME должна указывать на JDK 16.0.2. Команда .\gradlew.bat --version показывает фактическую JVM Gradle. Wrapper 8.10.2 поставляется проектом Gradle. Ограничения динамического связывания требуют отдельной проверки поведения.
+
+## Проверка обновления
+
+В комплект входят OpenJFX 16 для Windows x64 и Apache Log4j 2.26.1 в vendor. Задача jar включает их в исполняемый архив. В корне распакованного комплекта выполните в PowerShell
+
+    java -jar java-source-obfuscator.jar
+    java -jar java-source-obfuscator.jar -i examples/Single.java -o single-output
+    java -jar java-source-obfuscator.jar -i examples/App.java -o names-output
+
+Второй пример печатает 42 при запуске преобразованного класса. Последняя команда возвращает 2 и создаёт names-output/warnings.txt. При известных вызовах Class.getSimpleName, getName, getCanonicalName, getTypeName и forName сохраняются имена типов всего проекта. Это не защищает имена членов, указанные строками, и не охватывает произвольную динамическую загрузку.
+
+Log4j пишет сообщения в stderr и logs/obfuscator.log с ротацией по 2 МБ. Журнал может содержать локальные пути. В комплекте откройте docs/javadoc/index.html и docs/tests/index.html. После новой сборки актуальные файлы находятся в build/docs/javadoc, build/reports/tests/test и build/libs.

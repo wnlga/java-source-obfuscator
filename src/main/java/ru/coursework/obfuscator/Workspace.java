@@ -5,7 +5,16 @@ import java.nio.file.*;
 import java.util.*;
 import javax.tools.ToolProvider;
 
+/** Выборочная обработка и компиляция. */
 final class Workspace {
+    /** Собирает выбранные файлы в отдельном рабочем каталоге.
+     * @param inputs выбранные файлы
+     * @param root корень исходников
+     * @param output новый каталог результата
+     * @return пути результата и предупреждения
+     * @throws IOException при ошибке ввода-вывода или проверки файлов
+     * @throws ObfuscationException если обработку нельзя завершить
+     */
     static ObfuscationResult selected(List<Path> inputs, Path root, Path output) throws IOException, ObfuscationException {
         Path base = root.toRealPath();
         Path target = output.toAbsolutePath().normalize();
@@ -25,6 +34,11 @@ final class Workspace {
         } finally { remove(stage); }
     }
 
+    /** Проверяет выходные файлы компилятором JDK.
+     * @param source путь исходников
+     * @param classes папка классов
+     * @throws IOException при ошибке ввода-вывода или проверки файлов
+     */
     static void compile(Path source, Path classes) throws IOException {
         Files.createDirectory(classes);
         List<String> options = new ArrayList<>(List.of("--release","16","-encoding","UTF-8","-proc:none","-classpath",
@@ -38,6 +52,10 @@ final class Workspace {
         remove(classes);
     }
 
+    /** Удаляет временные файлы от листьев к корню.
+     * @param path временный путь
+     * @throws IOException при ошибке ввода-вывода или проверки файлов
+     */
     static void remove(Path path) throws IOException {
         if (Files.notExists(path)) return;
         try (var stream = Files.walk(path)) {
